@@ -2,7 +2,7 @@
 # Install both rns-map instances on vm169. Run as root from the unpacked tarball.
 #
 # Tarball layout (flat): rns_map.py, static/index.html, and everything in
-# deploy/vm169/ (both .service files, map.mu, this script).
+# deploy/vm169/ (both .service files, map.mu, textsize.js, rnsmap-zoomfix.js, this script).
 #
 #   rns-map        :8085  LoRa only (RNode)          NomadNet /page/map.mu
 #   rns-map-relay  :8086  t6-relay (ct167), no LoRa  NomadNet /page/relay-map.mu
@@ -13,10 +13,20 @@ TS=$(date +%Y%m%d-%H%M)
 
 install -d -o user -g user $U/rns-map $U/rns-map/static
 install -o user -g user -m 644 $SRC/rns_map.py $U/rns-map/
-install -o user -g user -m 644 $SRC/static/index.html $U/rns-map/static/
-# vm169 only: hostname in big bright green before "RNS LIVE" (same style as
-# ct168 / raspi84 / raspi20). Both instances serve this one file.
-sed -i 's|<div>RNS LIVE<|<div><span style="color:#66dd66;font-weight:bold;font-size:18px;letter-spacing:1px">vm169</span> RNS LIVE<|' $U/rns-map/static/index.html
+# vm169 only, both instances serve this one file:
+#  - hostname in big bright green before "RNS LIVE" (same style as ct168 / raspi84 / raspi20)
+#  - text-size control "A− 100% A+" (textsize.js) inlined, since rns-map has no static route
+#    (+ rnsmap-zoomfix.js: keeps the hover tooltip next to the mouse when zoomed)
+python3 - $SRC/static/index.html $U/rns-map/static/index.html $SRC/textsize.js $SRC/rnsmap-zoomfix.js << 'EOT'
+import sys
+page, out = open(sys.argv[1]).read(), sys.argv[2]
+js = open(sys.argv[3]).read() + open(sys.argv[4]).read()
+assert page.count("</body>") == 1 and page.count("<div>RNS LIVE<") == 1
+page = page.replace("<div>RNS LIVE<", '<div><span style="color:#66dd66;font-weight:bold;'
+                    'font-size:18px;letter-spacing:1px">vm169</span> RNS LIVE<')  # hostname
+open(out, "w").write(page.replace("</body>", "<script>\n" + js + "</script>\n</body>"))
+EOT
+chown user:user $U/rns-map/static/index.html
 
 if [ ! -x $U/rns-map/venv/bin/python ]; then
     su - user -c "python3 -m venv $U/rns-map/venv"
