@@ -14,6 +14,9 @@ TS=$(date +%Y%m%d-%H%M)
 install -d -o user -g user $U/rns-map $U/rns-map/static
 install -o user -g user -m 644 $SRC/rns_map.py $U/rns-map/
 install -o user -g user -m 644 $SRC/static/index.html $U/rns-map/static/
+# vm169 only: hostname in big bright green before "RNS LIVE" (same style as
+# ct168 / raspi84 / raspi20). Both instances serve this one file.
+sed -i 's|<div>RNS LIVE<|<div><span style="color:#66dd66;font-weight:bold;font-size:18px;letter-spacing:1px">vm169</span> RNS LIVE<|' $U/rns-map/static/index.html
 
 if [ ! -x $U/rns-map/venv/bin/python ]; then
     su - user -c "python3 -m venv $U/rns-map/venv"
